@@ -1,0 +1,411 @@
+<div class="app-shell">
+	<header class="topbar">
+		<a class="brand" href="/" aria-label="Mieszkania Warszawa — strona główna">
+			<span class="brand-mark" aria-hidden="true">
+				<svg viewBox="0 0 32 32" fill="none">
+					<path d="M5 14.2 16 5l11 9.2v12.3H5V14.2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+					<path d="M12 26.5v-8h8v8M10 13.5h.01M22 13.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+				</svg>
+			</span>
+			<span class="brand-copy">
+				<strong>Mieszkania</strong>
+				<span>Warszawa</span>
+			</span>
+		</a>
+
+		<div class="topbar-meta">
+			<span class="city-label"><span class="city-dot"></span> Warszawa, Polska</span>
+			<span class="saved-label"><span class="saved-icon">✓</span> Zapis lokalny</span>
+		</div>
+	</header>
+
+	<main class="workspace">
+		<aside class="sidebar">
+			<div class="sidebar-heading">
+				<div>
+					<p class="eyebrow">Twoja mapa ofert</p>
+					<h1>Mieszkania na wynajem</h1>
+				</div>
+				<span class="offer-count">{{ filteredOffers().length }}</span>
+			</div>
+
+			<button class="primary-button add-button" type="button" (click)="startAddingOffer()" [class.is-active]="isAddingOffer()">
+				<span class="button-plus">+</span>
+				Dodaj mieszkanie
+			</button>
+
+			<section class="data-transfer" aria-label="Import i eksport danych">
+				<button class="data-transfer-button" type="button" (click)="exportData()">Eksportuj JSON</button>
+				<label class="data-transfer-button">
+					Importuj JSON
+					<input type="file" accept=".json,application/json" (change)="importData($event)" />
+				</label>
+			</section>
+			@if (dataTransferMessage()) {
+				<p class="data-transfer-message" role="status">{{ dataTransferMessage() }}</p>
+			}
+
+			<section class="criteria-manager" aria-labelledby="criteria-manager-title">
+				<div class="criteria-manager-heading">
+					<span id="criteria-manager-title">Kryteria mieszkań</span>
+					<span>{{ criteria().length }}</span>
+				</div>
+				@if (criteria().length > 0) {
+					<div class="criteria-chip-list">
+						@for (criterion of criteria(); track criterion.id) {
+							<span class="criteria-chip">{{ criterion.name }}</span>
+						}
+					</div>
+					<div class="criterion-filter-list" aria-label="Filtruj oferty według kryteriów">
+						@for (criterion of criteria(); track criterion.id) {
+							<div class="criterion-filter-row">
+								<span>{{ criterion.name }}</span>
+								<div class="criterion-filter-options" role="group" [attr.aria-label]="'Filtr dla kryterium: ' + criterion.name">
+									<button
+										type="button"
+										[class.is-active]="!criterionFilters()[criterion.id]"
+										[attr.aria-pressed]="!criterionFilters()[criterion.id]"
+										[attr.aria-label]="criterion.name + ': dowolny stan'"
+										(click)="setCriterionFilter(criterion.id, 'any')">
+										Wszystkie
+									</button>
+									<button
+										type="button"
+										[class.is-active]="criterionFilters()[criterion.id] === 'included'"
+										[attr.aria-pressed]="criterionFilters()[criterion.id] === 'included'"
+										[attr.aria-label]="criterion.name + ': zawiera'"
+										(click)="setCriterionFilter(criterion.id, 'included')">
+										Tak
+									</button>
+									<button
+										type="button"
+										[class.is-active]="criterionFilters()[criterion.id] === 'excluded'"
+										[attr.aria-pressed]="criterionFilters()[criterion.id] === 'excluded'"
+										[attr.aria-label]="criterion.name + ': nie zawiera'"
+										(click)="setCriterionFilter(criterion.id, 'excluded')">
+										Nie
+									</button>
+								</div>
+							</div>
+						}
+					</div>
+				} @else {
+					<p class="criteria-empty-hint">Dodaj np. Internet, ogródek lub możliwość zwierząt.</p>
+				}
+				<form class="criterion-add-form" (ngSubmit)="addCriterion()">
+					<input
+						type="text"
+						name="newCriterionName"
+						[(ngModel)]="newCriterionName"
+						(ngModelChange)="criterionError = ''"
+						placeholder="Dodaj własne kryterium"
+						maxlength="40"
+						autocomplete="off"
+						required />
+					<button type="submit" [disabled]="!newCriterionName.trim()" aria-label="Dodaj kryterium">+</button>
+				</form>
+				@if (criterionError) {
+					<small class="criterion-error">{{ criterionError }}</small>
+				}
+			</section>
+
+			@if (isAddingOffer()) {
+				<div class="instruction-card">
+					<span class="instruction-icon">⌖</span>
+					<div>
+						<strong>Wskaż lokalizację</strong>
+						<p>Kliknij dokładne miejsce na mapie. Pinezkę będzie można jeszcze przesunąć.</p>
+					</div>
+					<button type="button" class="icon-button instruction-close" aria-label="Anuluj dodawanie" (click)="cancelAddingOffer()">×</button>
+				</div>
+			}
+
+			<div class="list-heading">
+				<div class="list-heading-summary">
+					<span>Pasujące oferty</span>
+					<span class="list-count">{{ filteredOffers().length }} z {{ offers().length }}</span>
+				</div>
+				<label class="offer-sort-control">
+					<span>Sortuj</span>
+					<select [value]="offerSortOrder()" (change)="setOfferSortOrder($event)">
+						<option value="added">Kolejność dodania</option>
+						<option value="rentPrice">Cena najmu</option>
+					</select>
+				</label>
+			</div>
+
+			@if (offers().length === 0) {
+				<div class="empty-state">
+					<div class="empty-illustration" aria-hidden="true">
+						<svg viewBox="0 0 120 100" fill="none">
+							<path d="M19 82h82M29 82V42l31-24 31 24v40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+							<path d="M48 82V59h24v23M43 47h.01M77 47h.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+							<path d="M91 19c0 8-11 20-11 20S69 27 69 19a11 11 0 1 1 22 0Z" fill="#dfeafe" stroke="#4388df" stroke-width="2" />
+							<circle cx="80" cy="19" r="3" fill="#4388df" />
+						</svg>
+					</div>
+					<strong>Nie masz jeszcze ofert</strong>
+					<p>Dodaj pierwsze mieszkanie, klikając przycisk powyżej, a następnie wybierz miejsce na mapie.</p>
+				</div>
+			} @else if (filteredOffers().length === 0) {
+				<div class="empty-state filter-empty-state">
+					<strong>Brak pasujących ofert</strong>
+					<p>Żadna oferta nie spełnia wybranych kryteriów.</p>
+					<button type="button" class="clear-filters-button" (click)="clearCriterionFilters()">Wyczyść filtry</button>
+				</div>
+			} @else {
+				<div class="offer-list">
+					@for (offer of sortedOffers(); track offer.id) {
+						<button type="button" class="offer-list-item" [class.is-selected]="selectedOfferId() === offer.id" (click)="selectOffer(offer)">
+							<span class="list-marker"><span></span></span>
+							<span class="offer-list-content">
+								<strong>{{ formatRentPrice(offer.rentPrice) }}</strong>
+								<span>{{ offer.areaSquareMeters }} m²</span>
+								@if (offer.description) {
+									<small class="offer-description">{{ offer.description }}</small>
+								}
+								<small>{{ formatCoordinates(offer.latitude, offer.longitude) }}</small>
+							</span>
+							<span class="list-chevron">›</span>
+						</button>
+					}
+				</div>
+			}
+
+			<div class="sidebar-footer">
+				<span class="privacy-icon">◈</span>
+				<p>Oferty są przechowywane wyłącznie w pamięci tej przeglądarki.</p>
+			</div>
+		</aside>
+
+		<section class="map-workspace" aria-label="Mapa Warszawy z liniami metra, tramwajowymi i ofertami mieszkań">
+			<div #mapElement id="map" class="map-container"></div>
+
+			<div class="map-top-controls">
+				<div class="map-location-chip">
+					<span class="location-pin">⌖</span>
+					<div>
+						<strong>Warszawa</strong>
+						<span>Mapa ofert mieszkań</span>
+					</div>
+				</div>
+				<button class="map-layer-toggle" type="button" (click)="toggleMetroVisibility()" [attr.aria-pressed]="isMetroVisible()">
+					<span class="layer-glyph">▱</span>
+					<span>Linie metra</span>
+					<span class="toggle-track" [class.is-on]="isMetroVisible()"><span></span></span>
+				</button>
+			</div>
+
+			<section class="tram-layer-panel" aria-label="Widoczność linii tramwajowych">
+				<button class="tram-layer-panel-header" type="button" (click)="toggleTramPanel()" [attr.aria-expanded]="isTramPanelExpanded()">
+					<span class="tram-panel-icon" aria-hidden="true">T</span>
+					<span class="tram-panel-title">Linie tramwajowe</span>
+					@if (tramStatus() === "ready") {
+						<span class="tram-panel-count">{{ visibleTramLinesCount() }}/{{ tramLines().length }}</span>
+					} @else if (tramStatus() === "loading") {
+						<span class="tram-panel-count">Ładowanie</span>
+					}
+					<span class="tram-panel-chevron" [class.is-expanded]="isTramPanelExpanded()">⌄</span>
+				</button>
+				@if (isTramPanelExpanded()) {
+					<div class="tram-layer-panel-content">
+						@if (tramStatus() === "loading") {
+							<p class="tram-layer-message"><span class="status-dot is-loading"></span> Pobieranie przebiegów linii…</p>
+						} @else if (tramStatus() === "error") {
+							<p class="tram-layer-message is-error">Nie udało się pobrać linii tramwajowych. Odśwież stronę, aby spróbować ponownie.</p>
+						} @else {
+							<div class="tram-layer-actions">
+								<button type="button" (click)="setAllTramLinesVisibility(true)">Pokaż wszystkie</button>
+								<button type="button" (click)="setAllTramLinesVisibility(false)">Ukryj wszystkie</button>
+							</div>
+							<div class="tram-line-list">
+								@for (line of tramLines(); track line.number) {
+									<label class="tram-line-option">
+										<input type="checkbox" [checked]="line.visible" (change)="toggleTramLine(line.number)" />
+										<span class="tram-line-color" [style.backgroundColor]="line.color"></span>
+										<span class="tram-line-label">{{ line.number }}</span>
+									</label>
+								}
+							</div>
+						}
+					</div>
+				}
+			</section>
+
+			<div class="map-legend">
+				<div class="legend-title">Legenda mapy</div>
+				<div class="legend-item"><span class="legend-line m1-line"></span><span>Metro M1</span></div>
+				<div class="legend-item"><span class="legend-line m2-line"></span><span>Metro M2</span></div>
+				<div class="legend-item">
+					<span class="legend-marker"><span></span></span><span>Twoja oferta</span>
+				</div>
+				<div class="legend-item">
+					<span class="legend-marker legend-marker--selected"><span></span></span><span>Wybrana oferta</span>
+				</div>
+				<div class="legend-status">
+					@if (metroStatus() === "loading") {
+						<span class="status-dot is-loading"></span> Ładowanie metra…
+					} @else if (metroStatus() === "ready") {
+						<span class="status-dot is-ready"></span> Linie metra wczytane
+					} @else {
+						<span class="status-dot is-error"></span> Nie udało się pobrać linii metra
+					}
+				</div>
+			</div>
+
+			@if (selectedOffer(); as offer) {
+				<article class="offer-detail-card">
+					<button type="button" class="icon-button detail-close" aria-label="Zamknij szczegóły" (click)="closeOfferDetails()">×</button>
+					<div class="detail-eyebrow"><span class="detail-marker-dot"></span> Oferta na mapie</div>
+					<div class="detail-price">{{ formatRentPrice(offer.rentPrice) }}</div>
+					<div class="detail-area">{{ offer.areaSquareMeters }} <span>m²</span></div>
+					@if (offer.description) {
+						<p class="detail-description">{{ offer.description }}</p>
+					}
+					<div class="detail-divider"></div>
+					@if (criteria().length > 0) {
+						<section class="detail-criteria" aria-label="Kryteria mieszkania">
+							<strong>Kryteria</strong>
+							@for (criterion of criteria(); track criterion.id) {
+								<div class="detail-criterion-row">
+									<span>{{ criterion.name }}</span>
+									<span
+										class="criterion-status-badge"
+										[class.status-included]="getCriterionStatus(offer, criterion.id) === 'included'"
+										[class.status-excluded]="getCriterionStatus(offer, criterion.id) === 'excluded'"
+										[class.status-unknown]="getCriterionStatus(offer, criterion.id) === 'unknown'">
+										<b>{{ getCriterionStatusSymbol(getCriterionStatus(offer, criterion.id)) }}</b>
+										{{ getCriterionStatusLabel(getCriterionStatus(offer, criterion.id)) }}
+									</span>
+								</div>
+							}
+						</section>
+						<div class="detail-divider"></div>
+					}
+					<div class="detail-coordinate-row">
+						<span class="detail-coordinate-icon">⌖</span>
+						<div>
+							<small>Współrzędne pinezki</small>
+							<strong>{{ formatCoordinates(offer.latitude, offer.longitude) }}</strong>
+						</div>
+					</div>
+					<button class="edit-button" type="button" (click)="editOffer(offer)"><span>✎</span> Edytuj dane mieszkania</button>
+					<a class="offer-link" [href]="offer.offerUrl" target="_blank" rel="noopener noreferrer"> Otwórz oryginalną ofertę <span>↗</span> </a>
+					<button class="delete-button" type="button" (click)="removeOffer(offer.id)"><span>⌫</span> Usuń ofertę</button>
+				</article>
+			}
+
+			@if (isAddingOffer()) {
+				<div class="map-instruction-pill"><span class="instruction-crosshair">⌖</span> Kliknij na mapie, aby umieścić pinezkę</div>
+			}
+
+			<div class="map-attribution-note">Przebiegi tramwajów: OpenStreetMap · Stacje metra: ArcGIS</div>
+		</section>
+	</main>
+
+	@if (isOfferFormOpen()) {
+		<div class="modal-backdrop" role="presentation" (click)="cancelAddingOffer()">
+			<section class="offer-modal" role="dialog" aria-modal="true" aria-labelledby="offer-form-title" (click)="$event.stopPropagation()">
+				<div class="modal-header">
+					<div>
+						<p class="eyebrow">{{ isEditingOffer() ? "Aktualizacja oferty" : "Nowa pozycja na mapie" }}</p>
+						<h2 id="offer-form-title">{{ isEditingOffer() ? "Edytuj mieszkanie" : "Dodaj mieszkanie" }}</h2>
+					</div>
+					<button type="button" class="icon-button modal-close" aria-label="Zamknij" (click)="cancelAddingOffer()">×</button>
+				</div>
+
+				<div class="selected-location">
+					<span class="selected-location-icon">⌖</span>
+					<div>
+						<small>{{ isEditingOffer() ? "Aktualna lokalizacja" : "Wybrana lokalizacja" }}</small>
+						<strong>{{ formatCoordinates(draftLatitude() ?? 0, draftLongitude() ?? 0) }}</strong>
+					</div>
+					<span class="location-edit-hint">Możesz przesunąć pinezkę</span>
+				</div>
+
+				<form class="offer-form" #offerForm="ngForm" (ngSubmit)="submitOffer()">
+					<label class="form-field">
+						<span>Cena najmu (zł) <b>*</b></span>
+						<input type="number" name="rentPrice" [(ngModel)]="rentPrice" placeholder="np. 4 000" min="0" step="1" required />
+					</label>
+
+					<label class="form-field">
+						<span>Opis dodatkowy <small>(opcjonalnie)</small></span>
+						<textarea
+							name="description"
+							[(ngModel)]="description"
+							placeholder="Np. dodatkowe opłaty, wyposażenie lub warunki najmu"
+							maxlength="500"
+							rows="3"></textarea>
+					</label>
+
+					<label class="form-field">
+						<span>Metraż <b>*</b></span>
+						<div class="input-with-suffix">
+							<input type="number" name="areaSquareMeters" [(ngModel)]="areaSquareMeters" placeholder="np. 42" min="1" max="1000" step="0.1" required />
+							<span>m²</span>
+						</div>
+					</label>
+
+					<label class="form-field">
+						<span>Link do oferty <b>*</b></span>
+						<input type="url" name="offerUrl" [(ngModel)]="offerUrl" placeholder="https://…" autocomplete="url" required />
+					</label>
+
+					@if (criteria().length > 0) {
+						<section class="criteria-editor" aria-labelledby="criteria-editor-title">
+							<div class="criteria-editor-heading">
+								<strong id="criteria-editor-title">Kryteria mieszkania</strong>
+								<small>Ustaw stan dla każdego kryterium</small>
+							</div>
+							@for (criterion of criteria(); track criterion.id) {
+								<div class="criterion-editor-row">
+									<span>{{ criterion.name }}</span>
+									<div class="criterion-state-picker" role="group" [attr.aria-label]="'Stan kryterium: ' + criterion.name">
+										<button
+											type="button"
+											class="criterion-state-button status-included"
+											[class.is-active]="(criterionStatuses[criterion.id] ?? 'unknown') === 'included'"
+											[attr.aria-pressed]="(criterionStatuses[criterion.id] ?? 'unknown') === 'included'"
+											[attr.aria-label]="criterion.name + ': Zawiera'"
+											title="Zawiera"
+											(click)="setCriterionStatus(criterion.id, 'included')">
+											✓
+										</button>
+										<button
+											type="button"
+											class="criterion-state-button status-excluded"
+											[class.is-active]="(criterionStatuses[criterion.id] ?? 'unknown') === 'excluded'"
+											[attr.aria-pressed]="(criterionStatuses[criterion.id] ?? 'unknown') === 'excluded'"
+											[attr.aria-label]="criterion.name + ': Nie zawiera'"
+											title="Nie zawiera"
+											(click)="setCriterionStatus(criterion.id, 'excluded')">
+											✕
+										</button>
+										<button
+											type="button"
+											class="criterion-state-button status-unknown"
+											[class.is-active]="(criterionStatuses[criterion.id] ?? 'unknown') === 'unknown'"
+											[attr.aria-pressed]="(criterionStatuses[criterion.id] ?? 'unknown') === 'unknown'"
+											[attr.aria-label]="criterion.name + ': Nie wiadomo'"
+											title="Nie wiadomo"
+											(click)="setCriterionStatus(criterion.id, 'unknown')">
+											?
+										</button>
+									</div>
+								</div>
+							}
+						</section>
+					}
+
+					<div class="modal-actions">
+						<button class="secondary-button" type="button" (click)="cancelAddingOffer()">Anuluj</button>
+						<button class="primary-button submit-button" type="submit" [disabled]="offerForm.invalid || draftLatitude() === null">
+							{{ isEditingOffer() ? "Zapisz zmiany" : "Zapisz mieszkanie" }} <span>→</span>
+						</button>
+					</div>
+				</form>
+			</section>
+		</div>
+	}
+</div>
