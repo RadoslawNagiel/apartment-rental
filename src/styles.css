@@ -495,6 +495,40 @@ input:focus-visible {
   white-space: nowrap;
 }
 
+.offer-list-price {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.archived-badge {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border: 1px solid #dde2e8;
+  border-radius: 999px;
+  background: #f1f3f5;
+  color: #7d8793 !important;
+  font-size: 8px !important;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.offer-list-item.is-archived {
+  background: #f7f8f9;
+  opacity: 0.72;
+}
+
+.offer-list-item.is-archived .list-marker {
+  background: #e9ecef;
+}
+
+.offer-list-item.is-archived .list-marker::before {
+  background: #9aa3ad;
+  box-shadow: none;
+}
+
 .offer-list-content span {
   color: #6c7d94;
   font-size: 11px;
@@ -1816,6 +1850,26 @@ input:focus-visible {
   background: #e5a33d;
 }
 
+.apartment-marker--archived {
+  background: #9aa3ad;
+  box-shadow: 0 3px 8px rgb(91 101 112 / 24%);
+  opacity: 0.68;
+}
+
+.apartment-marker--archived .apartment-marker__center {
+  background: #9aa3ad;
+}
+
+.apartment-marker--selected.apartment-marker--archived {
+  background: #b0a27f;
+  box-shadow: 0 0 0 4px rgb(176 162 127 / 18%), 0 3px 8px rgb(91 101 112 / 24%);
+  opacity: 0.82;
+}
+
+.apartment-marker--selected.apartment-marker--archived .apartment-marker__center {
+  background: #b0a27f;
+}
+
 .offer-list-item.is-selected .list-marker {
   background: #fff4e2;
 }
@@ -1917,6 +1971,68 @@ input:focus-visible {
 
 .edit-button span {
   font-size: 14px;
+}
+
+.archive-button {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  border: 1px solid #dfe3e8;
+  border-radius: 10px;
+  background: #f7f8f9;
+  color: #6d7784;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.archive-button:hover {
+  border-color: #ccd3da;
+  background: #f1f3f5;
+}
+
+.archive-button.is-archived {
+  border-color: #cfe0f4;
+  background: #edf5ff;
+  color: #3c72ad;
+}
+
+.archive-form-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e7ed;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #3e4f66;
+  cursor: pointer;
+}
+
+.archive-form-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: #6d7784;
+}
+
+.archive-form-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.archive-form-toggle strong {
+  font-size: 11px;
+}
+
+.archive-form-toggle small {
+  color: #8e9baa;
+  font-size: 9px;
+  font-weight: 500;
 }
 
 .criteria-editor {

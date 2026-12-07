@@ -14,6 +14,7 @@ export interface ApartmentOffer {
   readonly areaSquareMeters: number;
   readonly offerUrl: string;
   readonly createdAt: string;
+  readonly archived: boolean;
   readonly criterionStatuses: Readonly<Record<string, CriterionStatus>>;
 }
 
@@ -24,5 +25,6 @@ export interface NewApartmentOffer {
   readonly description: string;
   readonly areaSquareMeters: number;
   readonly offerUrl: string;
+  readonly archived: boolean;
   readonly criterionStatuses: Readonly<Record<string, CriterionStatus>>;
 }

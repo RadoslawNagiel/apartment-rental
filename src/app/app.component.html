@@ -156,10 +156,15 @@
 			} @else {
 				<div class="offer-list">
 					@for (offer of sortedOffers(); track offer.id) {
-						<button type="button" class="offer-list-item" [class.is-selected]="selectedOfferId() === offer.id" (click)="selectOffer(offer)">
+						<button type="button" class="offer-list-item" [class.is-selected]="selectedOfferId() === offer.id" [class.is-archived]="offer.archived" (click)="selectOffer(offer)">
 							<span class="list-marker"><span></span></span>
 							<span class="offer-list-content">
-								<strong>{{ formatRentPrice(offer.rentPrice) }}</strong>
+								<span class="offer-list-price">
+									<strong>{{ formatRentPrice(offer.rentPrice) }}</strong>
+									@if (offer.archived) {
+										<span class="archived-badge">Archiwalna</span>
+									}
+								</span>
 								<span>{{ offer.areaSquareMeters }} m²</span>
 								@if (offer.description) {
 									<small class="offer-description">{{ offer.description }}</small>
@@ -289,6 +294,10 @@
 							<strong>{{ formatCoordinates(offer.latitude, offer.longitude) }}</strong>
 						</div>
 					</div>
+					<button class="archive-button" type="button" [class.is-archived]="offer.archived" (click)="toggleOfferArchived(offer)">
+						<span>{{ offer.archived ? "↺" : "▣" }}</span>
+						{{ offer.archived ? "Przywróć ofertę" : "Oznacz jako archiwalną" }}
+					</button>
 					<button class="edit-button" type="button" (click)="editOffer(offer)"><span>✎</span> Edytuj dane mieszkania</button>
 					<a class="offer-link" [href]="offer.offerUrl" target="_blank" rel="noopener noreferrer"> Otwórz oryginalną ofertę <span>↗</span> </a>
 					<button class="delete-button" type="button" (click)="removeOffer(offer.id)"><span>⌫</span> Usuń ofertę</button>
@@ -350,6 +359,14 @@
 					<label class="form-field">
 						<span>Link do oferty <b>*</b></span>
 						<input type="url" name="offerUrl" [(ngModel)]="offerUrl" placeholder="https://…" autocomplete="url" required />
+					</label>
+
+					<label class="archive-form-toggle">
+						<input type="checkbox" name="archived" [(ngModel)]="archived" />
+						<span>
+							<strong>Oferta archiwalna</strong>
+							<small>Pinezka pozostanie na mapie, ale będzie wyszarzona.</small>
+						</span>
 					</label>
 
 					@if (criteria().length > 0) {

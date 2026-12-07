@@ -145,6 +145,7 @@ export class ApartmentOfferService {
           'rentText' in value
           || typeof value['rentPrice'] !== 'number'
           || typeof value['description'] !== 'string'
+          || typeof value['archived'] !== 'boolean'
         )
       );
       const offers = parsedValue
@@ -232,6 +233,7 @@ export class ApartmentOfferService {
       areaSquareMeters: record['areaSquareMeters'],
       offerUrl: record['offerUrl'],
       createdAt: record['createdAt'],
+      archived: typeof record['archived'] === 'boolean' ? record['archived'] : false,
       criterionStatuses: this.completeCriterionStatuses(storedStatuses)
     };
   }
@@ -304,6 +306,7 @@ export class ApartmentOfferService {
       areaSquareMeters: value['areaSquareMeters'],
       offerUrl: parsedUrl.toString(),
       createdAt: value['createdAt'],
+      archived: typeof value['archived'] === 'boolean' ? value['archived'] : false,
       criterionStatuses
     };
   }

@@ -127,7 +127,13 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 	protected readonly offerSortOrder = signal<"added" | "rentPrice">("added");
 	protected readonly sortedOffers = computed(() => {
 		const offers = this.filteredOffers();
-		return this.offerSortOrder() === "rentPrice" ? [...offers].sort((first, second) => first.rentPrice - second.rentPrice) : offers;
+		const activeOffers = offers.filter((offer) => !offer.archived);
+		const archivedOffers = offers.filter((offer) => offer.archived);
+		if (this.offerSortOrder() === "rentPrice") {
+			activeOffers.sort((first, second) => first.rentPrice - second.rentPrice);
+			archivedOffers.sort((first, second) => first.rentPrice - second.rentPrice);
+		}
+		return [...activeOffers, ...archivedOffers];
 	});
 	protected readonly selectedOfferId = signal<string | null>(null);
 	protected readonly selectedOffer = computed(() => this.filteredOffers().find((offer) => offer.id === this.selectedOfferId()) ?? null);
@@ -152,6 +158,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 	protected criterionError = "";
 	protected criterionStatuses: Record<string, CriterionStatus> = {};
 	protected editingOfferId: string | null = null;
+	protected archived = false;
 
 	public ngAfterViewInit(): void {
 		this.initializeMap();
@@ -212,6 +219,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 			description: this.description.trim(),
 			areaSquareMeters: area,
 			offerUrl: normalizedUrl,
+			archived: this.archived,
 			criterionStatuses: this.getCompletedCriterionStatuses(),
 		};
 
@@ -249,6 +257,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 		this.description = offer.description;
 		this.areaSquareMeters = offer.areaSquareMeters;
 		this.offerUrl = offer.offerUrl;
+		this.archived = offer.archived;
 		this.criterionStatuses = { ...offer.criterionStatuses };
 		this.draftLatitude.set(offer.latitude);
 		this.draftLongitude.set(offer.longitude);
@@ -269,6 +278,20 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
 		this.offerService.remove(offerId);
 		this.selectedOfferId.set(null);
+		this.renderOfferMarkers();
+	}
+
+	protected toggleOfferArchived(offer: ApartmentOffer): void {
+		this.offerService.update(offer.id, {
+			latitude: offer.latitude,
+			longitude: offer.longitude,
+			rentPrice: offer.rentPrice,
+			description: offer.description,
+			areaSquareMeters: offer.areaSquareMeters,
+			offerUrl: offer.offerUrl,
+			archived: !offer.archived,
+			criterionStatuses: offer.criterionStatuses,
+		});
 		this.renderOfferMarkers();
 	}
 
@@ -506,7 +529,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
 			const isSelected = this.selectedOfferId() === offer.id;
 			const marker = L.marker([offer.latitude, offer.longitude], {
-				icon: this.createOfferIcon(isSelected),
+				icon: this.createOfferIcon(isSelected, offer.archived),
 				zIndexOffset: isSelected ? 1000 : 0,
 			});
 			marker.on("click", () => {
@@ -727,11 +750,12 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 		}
 	}
 
-	private createOfferIcon(isSelected: boolean): L.DivIcon {
+	private createOfferIcon(isSelected: boolean, isArchived: boolean): L.DivIcon {
 		const selectedClass = isSelected ? " apartment-marker--selected" : "";
+		const archivedClass = isArchived ? " apartment-marker--archived" : "";
 		return L.divIcon({
 			className: "apartment-marker-container",
-			html: `<span class="apartment-marker${selectedClass}"><span class="apartment-marker__center"></span></span>`,
+			html: `<span class="apartment-marker${selectedClass}${archivedClass}"><span class="apartment-marker__center"></span></span>`,
 			iconSize: [34, 42],
 			iconAnchor: [17, 40],
 		});
@@ -782,6 +806,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 		this.description = "";
 		this.areaSquareMeters = null;
 		this.offerUrl = "";
+		this.archived = false;
 		this.criterionStatuses = {};
 	}
 
